@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BrainBlitz – Smart Quiz</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#07080f;--card:#10111c;--border:#1e2035;
+  --accent:#f5c842;--a2:#4fd1c5;--a3:#f87171;--a4:#a78bfa;
+  --text:#eeeef5;--muted:#5a5a7a;
+  --good:#4ade80;--bad:#f87171;--r:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:'Syne',sans-serif;background:var(--bg);color:var(--text);
+  min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;
+  background-image:
+    radial-gradient(ellipse 70% 50% at 15% 15%,rgba(245,200,66,.07) 0%,transparent 60%),
+    radial-gradient(ellipse 60% 40% at 85% 85%,rgba(79,209,197,.06) 0%,transparent 60%),
+    radial-gradient(ellipse 50% 60% at 50% 50%,rgba(167,139,250,.04) 0%,transparent 70%);
+}
+#app{width:100%;max-width:740px}
+
+/* SPLASH */
+#splash{text-align:center;animation:up .6s ease}
+.badge{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,var(--accent),var(--a2));
+  color:#000;font-weight:800;font-size:.72rem;letter-spacing:.2em;padding:7px 18px;
+  border-radius:100px;margin-bottom:28px;text-transform:uppercase}
+#splash h1{font-size:clamp(2.8rem,9vw,5.8rem);font-weight:800;line-height:1;letter-spacing:-.04em;margin-bottom:14px}
+#splash h1 em{font-style:normal;background:linear-gradient(135deg,var(--accent),var(--a2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+#splash .sub{color:var(--muted);font-size:1.05rem;line-height:1.7;margin-bottom:38px;max-width:480px;margin-inline:auto}
+.pills{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-bottom:44px}
+.pill{background:var(--card);border:1px solid var(--border);border-radius:100px;
+  padding:9px 20px;font-size:.85rem;color:var(--muted);display:flex;align-items:center;gap:8px}
+.pill strong{color:var(--text)}
+.go-btn{display:inline-flex;align-items:center;gap:10px;background:var(--accent);border:none;
+  border-radius:100px;padding:17px 44px;font-family:'Syne',sans-serif;font-size:1.05rem;
+  font-weight:800;color:#000;cursor:pointer;transition:all .2s;letter-spacing:.02em}
+.go-btn:hover{background:#ffd860;transform:translateY(-3px);box-shadow:0 16px 40px rgba(245,200,66,.35)}
+
+/* QUIZ */
+#quiz{animation:up .35s ease}
+.qhdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.qctr{font-family:'DM Mono',monospace;font-size:.88rem;color:var(--muted)}
+.qctr span{color:var(--accent);font-weight:600}
+.prog{height:5px;background:var(--border);border-radius:3px;margin-bottom:28px;overflow:hidden}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--a2));border-radius:3px;transition:width .4s ease}
+.cat-tag{display:inline-block;font-size:.7rem;font-weight:700;letter-spacing:.15em;
+  text-transform:uppercase;padding:4px 13px;border-radius:100px;margin-bottom:14px}
+.cm{background:rgba(245,200,66,.12);color:var(--accent);border:1px solid rgba(245,200,66,.25)}
+.cl{background:rgba(79,209,197,.12);color:var(--a2);border:1px solid rgba(79,209,197,.25)}
+.ce{background:rgba(248,113,113,.12);color:var(--a3);border:1px solid rgba(248,113,113,.25)}
+.ca{background:rgba(167,139,250,.12);color:var(--a4);border:1px solid rgba(167,139,250,.25)}
+.qtxt{font-size:clamp(1.15rem,3vw,1.5rem);font-weight:700;line-height:1.45;margin-bottom:28px;letter-spacing:-.01em}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-bottom:20px}
+@media(max-width:480px){.opts{grid-template-columns:1fr}}
+.opt{background:var(--card);border:1.5px solid var(--border);border-radius:var(--r);
+  padding:15px 18px;color:var(--text);font-family:'Syne',sans-serif;font-size:.92rem;
+  font-weight:600;cursor:pointer;text-align:left;transition:all .17s;
+  display:flex;align-items:center;gap:11px}
+.opt:hover:not(:disabled){border-color:var(--accent);background:rgba(245,200,66,.06);transform:translateY(-1px)}
+.lbl{width:28px;height:28px;border-radius:8px;background:var(--border);
+  display:flex;align-items:center;justify-content:center;
+  font-size:.78rem;font-family:'DM Mono',monospace;flex-shrink:0;transition:all .17s}
+.opt:hover:not(:disabled) .lbl{background:var(--accent);color:#000}
+.opt.correct{border-color:var(--good);background:rgba(74,222,128,.09)}
+.opt.correct .lbl{background:var(--good);color:#000}
+.opt.wrong{border-color:var(--bad);background:rgba(248,113,113,.09)}
+.opt.wrong .lbl{background:var(--bad);color:#fff}
+.opt:disabled{cursor:not-allowed}
+.fb{min-height:44px;border-radius:11px;padding:11px 16px;font-size:.9rem;font-weight:600;
+  display:flex;align-items:center;gap:9px;margin-bottom:18px;
+  opacity:0;transform:translateY(5px);transition:all .28s}
+.fb.show{opacity:1;transform:translateY(0)}
+.fb.ok{background:rgba(74,222,128,.1);border:1px solid rgba(74,222,128,.28);color:var(--good)}
+.fb.no{background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.28);color:var(--bad)}
+.fb.to{background:rgba(245,200,66,.1);border:1px solid rgba(245,200,66,.28);color:var(--accent)}
+.nxt{width:100%;padding:15px;background:var(--accent);border:none;border-radius:var(--r);
+  font-family:'Syne',sans-serif;font-size:1rem;font-weight:800;color:#000;cursor:pointer;
+  transition:all .18s;letter-spacing:.02em;display:none}
+.nxt.show{display:block}
+.nxt:hover{background:#ffd860;transform:translateY(-1px)}
+
+/* TIMER */
+.timer-wrap{display:flex;align-items:center;gap:8px}
+.tring{position:relative;width:54px;height:54px}
+.tring svg{transform:rotate(-90deg)}
+.tring circle{fill:none;stroke-width:4.5}
+.tring .tbg{stroke:var(--border)}
+.tring .tfg{stroke:var(--accent);stroke-linecap:round;transition:stroke-dashoffset 1s linear,stroke .3s;
+  stroke-dasharray:138.23;stroke-dashoffset:0}
+.tnum{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-family:'DM Mono',monospace;font-size:.82rem;font-weight:500}
+
+/* RESULTS */
+#results{animation:up .5s ease}
+.res-hero{text-align:center;margin-bottom:36px}
+.sring{position:relative;width:170px;height:170px;margin:0 auto 22px}
+.sring svg{transform:rotate(-90deg)}
+.sring circle{fill:none;stroke-width:9}
+.sring .sbg{stroke:var(--border)}
+.sring .sfg{stroke:var(--accent);stroke-linecap:round;
+  stroke-dasharray:440;stroke-dashoffset:440;
+  transition:stroke-dashoffset 1.6s cubic-bezier(.2,.8,.4,1)}
+.sinner{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.snum{font-size:3rem;font-weight:800;letter-spacing:-.05em;color:var(--accent);line-height:1}
+.sdenom{font-size:.95rem;color:var(--muted);margin-top:3px}
+.res-hero h2{font-size:2rem;font-weight:800;letter-spacing:-.03em;margin-bottom:8px}
+.res-hero p{color:var(--muted);font-size:.95rem;line-height:1.6}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;margin-bottom:28px}
+.sc{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:18px;text-align:center}
+.sv{font-size:1.9rem;font-weight:800;margin-bottom:4px}
+.sl{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.12em}
+.bdt{font-size:1.05rem;font-weight:700;margin-bottom:14px;display:flex;align-items:center;gap:7px}
+.bdl{display:flex;flex-direction:column;gap:8px;max-height:420px;overflow-y:auto;padding-right:3px;margin-bottom:28px}
+.bdl::-webkit-scrollbar{width:3px}
+.bdl::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+.bdi{background:var(--card);border:1px solid var(--border);border-radius:11px;
+  padding:13px 15px;display:flex;align-items:flex-start;gap:11px;font-size:.85rem}
+.bdicn{width:26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;
+  font-size:.82rem;flex-shrink:0;margin-top:1px}
+.ic-ok{background:rgba(74,222,128,.12);color:var(--good);border:1px solid rgba(74,222,128,.25)}
+.ic-no{background:rgba(248,113,113,.12);color:var(--bad);border:1px solid rgba(248,113,113,.25)}
+.ic-to{background:rgba(245,200,66,.12);color:var(--accent);border:1px solid rgba(245,200,66,.25)}
+.bdb{flex:1}
+.bdq{color:var(--text);font-weight:600;margin-bottom:4px;line-height:1.4}
+.bda{color:var(--muted)}
+.bda .g{color:var(--good);font-weight:600}
+.bda .b{color:var(--bad);font-weight:600}
+.bdnum{font-family:'DM Mono',monospace;font-size:.72rem;color:var(--muted);flex-shrink:0}
+.retry{width:100%;padding:16px;background:var(--accent);border:none;border-radius:var(--r);
+  font-family:'Syne',sans-serif;font-size:1rem;font-weight:800;color:#000;cursor:pointer;
+  transition:all .18s;letter-spacing:.02em}
+.retry:hover{background:#ffd860;transform:translateY(-1px)}
+@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- SPLASH -->
+<div id="splash">
+  <div class="badge">🧠 BrainBlitz</div>
+  <h1>Train Your <em>Brain</em></h1>
+  <p class="sub">50 randomly selected questions every attempt — maths, logic, analogies & English. Fresh quiz each time!</p>
+  <div class="pills">
+    <div class="pill">📐 <strong>Maths</strong> Ratios & arithmetic</div>
+    <div class="pill">🔍 <strong>Logic</strong> Patterns & sequences</div>
+    <div class="pill">🔗 <strong>Analogies</strong> If X is to Y…</div>
+    <div class="pill">📖 <strong>English</strong> Words & opposites</div>
+    <div class="pill">⏱ <strong>60 sec</strong> per question</div>
+    <div class="pill">🔀 <strong>Random</strong> every attempt</div>
+  </div>
+  <button class="go-btn" onclick="startQuiz()">Start Quiz ➜</button>
+</div>
+
+<!-- QUIZ -->
+<div id="quiz" class="hidden">
+  <div class="qhdr">
+    <div class="qctr">Question <span id="qNum">1</span> / 50</div>
+    <div class="timer-wrap">
+      <div class="tring">
+        <svg width="54" height="54" viewBox="0 0 54 54">
+          <circle class="tbg" cx="27" cy="27" r="22"/>
+          <circle class="tfg" id="tc" cx="27" cy="27" r="22"/>
+        </svg>
+        <div class="tnum" id="tn">60</div>
+      </div>
+    </div>
+  </div>
+  <div class="prog"><div class="prog-fill" id="pf"></div></div>
+  <div id="ctag" class="cat-tag"></div>
+  <div class="qtxt" id="qtxt"></div>
+  <div class="opts" id="opts"></div>
+  <div class="fb" id="fb"></div>
+  <button class="nxt" id="nxt" onclick="next()">Next Question →</button>
+</div>
+
+<!-- RESULTS -->
+<div id="results" class="hidden">
+  <div class="res-hero">
+    <div class="sring">
+      <svg width="170" height="170" viewBox="0 0 170 170">
+        <circle class="sbg" cx="85" cy="85" r="70"/>
+        <circle class="sfg" id="sc" cx="85" cy="85" r="70"/>
+      </svg>
+      <div class="sinner">
+        <div class="snum" id="snum">0</div>
+        <div class="sdenom">/ 50</div>
+      </div>
+    </div>
+    <h2 id="rtitle"></h2>
+    <p id="rsub"></p>
+  </div>
+  <div class="stats">
+    <div class="sc"><div class="sv" style="color:var(--good)" id="st-c">0</div><div class="sl">Correct</div></div>
+    <div class="sc"><div class="sv" style="color:var(--bad)" id="st-w">0</div><div class="sl">Wrong</div></div>
+    <div class="sc"><div class="sv" style="color:var(--accent)" id="st-t">0</div><div class="sl">Timed Out</div></div>
+  </div>
+  <div class="bdt">📋 Question-by-Question Breakdown</div>
+  <div class="bdl" id="bdl"></div>
+  <button class="retry" onclick="retry()">🔀 New Random Quiz</button>
+</div>
+
+</div>
+<script>
+// ═══════════════════════════════════════════════════
+//  QUESTION BANK  (100 questions, 50 drawn randomly)
+// ═══════════════════════════════════════════════════
+const BANK = [
+
+// ── MATHS: RATIO (20) ──
+{c:'math',q:'The ratio of apples to oranges is 3:5. If there are 24 apples, how many oranges are there?',o:['35','40','36','45'],a:1},
+{c:'math',q:'A recipe uses flour and sugar in ratio 4:1. With 200g flour, how much sugar is needed?',o:['40g','50g','25g','100g'],a:1},
+{c:'math',q:'Two numbers are in ratio 7:3. Their sum is 100. What is the larger number?',o:['60','70','65','75'],a:1},
+{c:'math',q:'If 5 workers build a wall in 8 days, how many days do 10 workers take?',o:['3','4','6','5'],a:1},
+{c:'math',q:'Boys to girls ratio is 3:4. If there are 28 girls, how many boys?',o:['18','21','24','16'],a:1},
+{c:'math',q:'Divide £360 in ratio 3:5:4. What is the largest share?',o:['£100','£120','£90','£150'],a:1},
+{c:'math',q:'Map scale is 1:50000. Distance of 4cm on map equals how many km in reality?',o:['1 km','2 km','5 km','4 km'],a:1},
+{c:'math',q:'If 3:x = 12:20, what is x?',o:['4','5','6','8'],a:1},
+{c:'math',q:'A car travels 240 km on 20 litres of fuel. How far on 35 litres?',o:['400 km','420 km','380 km','450 km'],a:1},
+{c:'math',q:'Two numbers are in ratio 5:8. The smaller number is 35. What is the larger?',o:['56','64','48','72'],a:0},
+{c:'math',q:'Gold and silver are mixed in ratio 2:3. Gold is 80g. What is total weight?',o:['160g','200g','220g','120g'],a:1},
+{c:'math',q:'The ratio of a father\'s age to son\'s is 7:2. Father is 42. How old is the son?',o:['10','12','14','16'],a:1},
+{c:'math',q:'Cement:sand ratio is 1:4. You need 500 kg total. How much cement?',o:['80 kg','100 kg','120 kg','125 kg'],a:1},
+{c:'math',q:'A:B = 2:3 and B:C = 4:5. What is A:C?',o:['8:15','4:10','6:10','2:5'],a:0},
+{c:'math',q:'A sum of money is divided among 3 people in ratio 2:3:5. The largest share is £250. What is the total?',o:['£400','£450','£500','£550'],a:2},
+
+// ── MATHS: ARITHMETIC (20) ──
+{c:'math',q:'What is 15% of 240?',o:['32','36','40','30'],a:1},
+{c:'math',q:'A shirt costs £45 after 10% discount. What was the original price?',o:['£48','£50','£49.50','£55'],a:1},
+{c:'math',q:'What is √196?',o:['12','14','13','16'],a:1},
+{c:'math',q:'If x + 7 = 3x − 5, what is x?',o:['4','6','5','7'],a:1},
+{c:'math',q:'A train at 90 km/h covers 315 km. How long does it take?',o:['3h 30m','3h 15m','3h 45m','4h'],a:0},
+{c:'math',q:'Area of a triangle with base 12cm and height 9cm?',o:['108 cm²','54 cm²','48 cm²','72 cm²'],a:1},
+{c:'math',q:'Simplify: 3/4 + 5/6',o:['8/10','19/12','7/10','17/12'],a:1},
+{c:'math',q:'What is 2³ × 3²?',o:['48','72','54','60'],a:1},
+{c:'math',q:'A dozen eggs cost £2.40. How much do 9 eggs cost?',o:['£1.60','£1.80','£1.50','£2.00'],a:1},
+{c:'math',q:'Perimeter of a square is 64 cm. What is its area?',o:['256 cm²','196 cm²','224 cm²','144 cm²'],a:0},
+{c:'math',q:'What is 125% of 80?',o:['90','95','100','105'],a:2},
+{c:'math',q:'Solve: 2(3x − 4) = 16',o:['x=3','x=4','x=5','x=6'],a:1},
+{c:'math',q:'A rectangular garden is 12m × 9m. What is its perimeter?',o:['42m','44m','46m','48m'],a:0},
+{c:'math',q:'What is the LCM of 12 and 18?',o:['24','36','48','72'],a:1},
+{c:'math',q:'A shopkeeper buys goods for £200 and sells for £250. What is the profit percentage?',o:['20%','25%','30%','15%'],a:1},
+{c:'math',q:'What is the HCF of 48 and 36?',o:['6','12','18','24'],a:1},
+{c:'math',q:'If speed = 60 km/h and time = 2.5 hours, what is the distance?',o:['120 km','140 km','150 km','160 km'],a:2},
+{c:'math',q:'What is 0.75 expressed as a fraction in simplest form?',o:['3/5','3/4','7/10','2/3'],a:1},
+{c:'math',q:'The average of 5 numbers is 14. What is their sum?',o:['60','65','70','75'],a:2},
+{c:'math',q:'What is 20% of 20% of 500?',o:['10','15','20','25'],a:2},
+
+// ── LOGIC: SEQUENCES & PATTERNS (20) ──
+{c:'logic',q:'What comes next: 2, 6, 18, 54, ___?',o:['108','162','126','200'],a:1},
+{c:'logic',q:'What comes next: 1, 4, 9, 16, 25, ___?',o:['30','36','32','40'],a:1},
+{c:'logic',q:'Find the missing number: 3, 7, 13, 21, 31, ___',o:['40','43','45','42'],a:1},
+{c:'logic',q:'Find the odd one out: 8, 27, 64, 100, 125',o:['27','64','100','125'],a:2},
+{c:'logic',q:'What comes next: 1, 1, 2, 3, 5, 8, ___?',o:['12','11','13','10'],a:2},
+{c:'logic',q:'What comes next in the pattern: Z, X, V, T, ___?',o:['R','S','Q','P'],a:0},
+{c:'logic',q:'What is missing: 2, 5, 10, 17, 26, ___?',o:['35','37','36','38'],a:1},
+{c:'logic',q:'Odd one out: 121, 144, 169, 196, 200',o:['169','196','200','144'],a:2},
+{c:'logic',q:'Next in series: 1, 8, 27, 64, ___?',o:['100','125','128','144'],a:1},
+{c:'logic',q:'What comes next: A, C, F, J, ___?',o:['O','M','N','P'],a:0},
+{c:'logic',q:'Which number should replace ?: 4, 9, 25, 49, ?, 169',o:['81','100','121','144'],a:2},
+{c:'logic',q:'Next term: 100, 91, 83, 76, 70, ___?',o:['64','65','63','66'],a:1},
+{c:'logic',q:'Odd one out: 2, 3, 5, 7, 9, 11',o:['3','5','9','11'],a:2},
+
+// ── LOGIC: REASONING (15) ──
+{c:'logic',q:'If BOOK is coded as 2-15-15-11, what is the code for CAT?',o:['3-1-20','3-2-19','4-1-20','3-1-19'],a:0},
+{c:'logic',q:'All roses are flowers. Some flowers fade quickly. Therefore:',o:['All roses fade quickly','Some roses may fade quickly','No roses fade quickly','Cannot say'],a:1},
+{c:'logic',q:'If the day before yesterday was Thursday, what day is tomorrow?',o:['Monday','Sunday','Tuesday','Saturday'],a:1},
+{c:'logic',q:'A is taller than B. C is shorter than A but taller than B. Who is the shortest?',o:['A','B','C','Cannot tell'],a:1},
+{c:'logic',q:'Amir is 5th from the left and 3rd from the right. How many people are in the row?',o:['6','7','8','9'],a:1},
+{c:'logic',q:'Sarah is older than Tom. Tom is older than Lucy. Who is the youngest?',o:['Sarah','Tom','Lucy','Cannot tell'],a:2},
+{c:'logic',q:'If every B is A, and every C is B, then which must be true?',o:['Every A is C','Every C is A','Some A are not C','Every B is C'],a:1},
+{c:'logic',q:'In a line of 20 people, Riya is 8th from the front. What is her position from the back?',o:['11th','12th','13th','14th'],a:2},
+{c:'logic',q:'If MANGO is written as OCPIQ, how is APPLE coded?',o:['CRRNG','CRQNG','CPPNG','CRROF'],a:0},
+{c:'logic',q:'A clock shows 3:15. What is the angle between the hands?',o:['0°','7.5°','15°','22.5°'],a:1},
+{c:'logic',q:'How many times does the digit 3 appear from 1 to 30?',o:['10','11','13','14'],a:2},
+{c:'logic',q:'If South-East is called East, South-West is called South, then what is North-West called?',o:['West','North','North-East','South-West'],a:0},
+
+// ── ANALOGIES (20) ──
+{c:'analogy',q:'Fish is to Water as Bird is to ___?',o:['Wings','Sky','Air','Tree'],a:2},
+{c:'analogy',q:'Pen is to Writer as Brush is to ___?',o:['Canvas','Colour','Painter','Art'],a:2},
+{c:'analogy',q:'Doctor is to Hospital as Teacher is to ___?',o:['Student','Book','School','Lesson'],a:2},
+{c:'analogy',q:'Eye is to See as Ear is to ___?',o:['Nose','Listen','Hear','Sound'],a:2},
+{c:'analogy',q:'Shoe is to Foot as Glove is to ___?',o:['Finger','Hand','Arm','Wrist'],a:1},
+{c:'analogy',q:'Book is to Library as Painting is to ___?',o:['Artist','Canvas','Museum','Frame'],a:2},
+{c:'analogy',q:'Lion is to Pride as Fish is to ___?',o:['River','Sea','School','Pod'],a:2},
+{c:'analogy',q:'Chef is to Kitchen as Pilot is to ___?',o:['Airport','Plane','Cockpit','Sky'],a:2},
+{c:'analogy',q:'Cold is to Shiver as Hot is to ___?',o:['Sun','Sweat','Fire','Burn'],a:1},
+{c:'analogy',q:'Caterpillar is to Butterfly as Tadpole is to ___?',o:['Fish','Lizard','Frog','Toad'],a:2},
+{c:'analogy',q:'Flower is to Garden as Star is to ___?',o:['Moon','Sky','Galaxy','Night'],a:2},
+{c:'analogy',q:'Keyboard is to Computer as Steering wheel is to ___?',o:['Engine','Road','Car','Driver'],a:2},
+{c:'analogy',q:'Cup is to Coffee as Bowl is to ___?',o:['Spoon','Soup','Plate','Food'],a:1},
+{c:'analogy',q:'Author is to Novel as Composer is to ___?',o:['Song','Symphony','Instrument','Orchestra'],a:1},
+{c:'analogy',q:'Sword is to Soldier as Scalpel is to ___?',o:['Hospital','Nurse','Surgeon','Patient'],a:2},
+{c:'analogy',q:'Canvas is to Painter as Stage is to ___?',o:['Audience','Director','Actor','Theatre'],a:2},
+{c:'analogy',q:'Mountain is to Climber as Ocean is to ___?',o:['Ship','Sailor','Wave','Diver'],a:3},
+{c:'analogy',q:'Brick is to Wall as Page is to ___?',o:['Pen','Book','Paper','Word'],a:1},
+{c:'analogy',q:'Sun is to Solar System as Nucleus is to ___?',o:['Electron','Atom','Proton','Molecule'],a:1},
+{c:'analogy',q:'Hammer is to Nail as Key is to ___?',o:['Door','Lock','House','Open'],a:1},
+
+// ── ENGLISH: OPPOSITES (15) ──
+{c:'english',q:'What is the opposite of "generous"?',o:['Kind','Mean','Caring','Rude'],a:1},
+{c:'english',q:'What is the opposite of "ancient"?',o:['Old','Modern','Historic','Aged'],a:1},
+{c:'english',q:'What is the opposite of "transparent"?',o:['Clear','Opaque','Visible','Bright'],a:1},
+{c:'english',q:'What is the opposite of "amplify"?',o:['Reduce','Grow','Expand','Increase'],a:0},
+{c:'english',q:'What is the opposite of "benevolent"?',o:['Kind','Malevolent','Helpful','Generous'],a:1},
+{c:'english',q:'What is the opposite of "zenith"?',o:['Summit','Nadir','Peak','Horizon'],a:1},
+{c:'english',q:'What is the opposite of "frugal"?',o:['Thrifty','Extravagant','Careful','Poor'],a:1},
+{c:'english',q:'What is the opposite of "verbose"?',o:['Talkative','Concise','Wordy','Loud'],a:1},
+{c:'english',q:'What is the opposite of "artificial"?',o:['Fake','Natural','Plastic','Processed'],a:1},
+{c:'english',q:'What is the opposite of "mandatory"?',o:['Compulsory','Strict','Optional','Rare'],a:2},
+{c:'english',q:'What is the opposite of "serene"?',o:['Calm','Peaceful','Agitated','Quiet'],a:2},
+{c:'english',q:'What is the opposite of "diligent"?',o:['Lazy','Hardworking','Active','Keen'],a:0},
+
+// ── ENGLISH: WORD MEANINGS (10) ──
+{c:'english',q:'What does "ephemeral" mean?',o:['Long-lasting','Short-lived','Ancient','Permanent'],a:1},
+{c:'english',q:'What does "ubiquitous" mean?',o:['Rare','Found everywhere','Beautiful','Dangerous'],a:1},
+{c:'english',q:'Which word means "feeling satisfied with oneself"?',o:['Humble','Complacent','Anxious','Ambitious'],a:1},
+{c:'english',q:'What does "tenacious" mean?',o:['Weak','Holding firmly to something','Temporary','Gentle'],a:1},
+{c:'english',q:'What does "melancholy" mean?',o:['Joyful','Deep sadness','Anger','Excitement'],a:1},
+{c:'english',q:'What does the prefix "mis-" in "misinterpret" mean?',o:['Again','Wrongly','Before','Under'],a:1},
+{c:'english',q:'Which word is a synonym for "perseverance"?',o:['Laziness','Determination','Confusion','Failure'],a:1},
+{c:'english',q:'What does "candid" mean?',o:['Dishonest','Truthful and frank','Shy','Colourful'],a:1},
+{c:'english',q:'What does "ambiguous" mean?',o:['Clearly defined','Open to more than one interpretation','Wrong','Obvious'],a:1},
+{c:'english',q:'What does "obsolete" mean?',o:['New and modern','No longer in use','Popular','Essential'],a:1},
+];
+
+// Shuffle helper
+function shuffle(arr){
+  const a=[...arr];
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+  return a;
+}
+
+const CIRC_T=138.23, CIRC_S=440;
+let pool=[], cur=0, score=0, tLeft=60, tInt=null, answered=false, log=[];
+
+function startQuiz(){
+  pool = shuffle(BANK).slice(0,50);
+  cur=0; score=0; log=[];
+  document.getElementById('splash').classList.add('hidden');
+  document.getElementById('results').classList.add('hidden');
+  document.getElementById('quiz').classList.remove('hidden');
+  loadQ();
+}
+
+function loadQ(){
+  answered=false; tLeft=60;
+  const q=pool[cur];
+  document.getElementById('qNum').textContent=cur+1;
+  document.getElementById('pf').style.width=((cur/50)*100)+'%';
+
+  const tag=document.getElementById('ctag');
+  tag.className='cat-tag';
+  const cats={math:['cm','📐 Maths'],logic:['cl','🔍 Logic'],analogy:['ca','🔗 Analogy'],english:['ce','📖 English']};
+  const [cls,lbl]=cats[q.c];
+  tag.classList.add(cls); tag.textContent=lbl;
+
+  document.getElementById('qtxt').textContent=q.q;
+
+  const grid=document.getElementById('opts');
+  grid.innerHTML='';
+  const lbls=['A','B','C','D'];
+  q.o.forEach((opt,i)=>{
+    const btn=document.createElement('button');
+    btn.className='opt';
+    btn.innerHTML=`<span class="lbl">${lbls[i]}</span>${opt}`;
+    btn.onclick=()=>pick(i);
+    grid.appendChild(btn);
+  });
+
+  const fb=document.getElementById('fb');
+  fb.className='fb'; fb.textContent='';
+  document.getElementById('nxt').className='nxt';
+  startTimer();
+}
+
+function startTimer(){
+  clearInterval(tInt);
+  updateTimer(60);
+  tInt=setInterval(()=>{
+    tLeft--;
+    updateTimer(tLeft);
+    if(tLeft<=0){clearInterval(tInt);timeout();}
+  },1000);
+}
+
+function updateTimer(t){
+  const c=document.getElementById('tc'),n=document.getElementById('tn');
+  const off=CIRC_T*(1-t/60);
+  c.style.strokeDashoffset=off;
+  c.style.stroke=t>20?'#f5c842':'#f87171';
+  n.textContent=t;
+  n.style.color=t>20?'var(--text)':'var(--bad)';
+}
+
+function pick(idx){
+  if(answered)return;
+  answered=true; clearInterval(tInt);
+  const q=pool[cur];
+  const btns=document.querySelectorAll('.opt');
+  btns.forEach(b=>b.disabled=true);
+  const fb=document.getElementById('fb');
+  if(idx===q.a){
+    score++;
+    btns[idx].classList.add('correct');
+    fb.className='fb ok show'; fb.textContent='✅ Correct!';
+    log.push({s:'correct',ui:idx,qi:cur});
+  } else {
+    btns[idx].classList.add('wrong');
+    btns[q.a].classList.add('correct');
+    fb.className='fb no show'; fb.textContent=`❌ Wrong! Correct: ${q.o[q.a]}`;
+    log.push({s:'wrong',ui:idx,qi:cur});
+  }
+  document.getElementById('nxt').className='nxt show';
+}
+
+function timeout(){
+  if(answered)return;
+  answered=true;
+  const q=pool[cur];
+  const btns=document.querySelectorAll('.opt');
+  btns.forEach(b=>b.disabled=true);
+  btns[q.a].classList.add('correct');
+  const fb=document.getElementById('fb');
+  fb.className='fb to show'; fb.textContent=`⏱ Time's up! Correct: ${q.o[q.a]}`;
+  log.push({s:'timeout',ui:-1,qi:cur});
+  document.getElementById('nxt').className='nxt show';
+}
+
+function next(){
+  cur++;
+  if(cur>=50) showResults();
+  else loadQ();
+}
+
+function showResults(){
+  clearInterval(tInt);
+  document.getElementById('quiz').classList.add('hidden');
+  document.getElementById('results').classList.remove('hidden');
+
+  const pct=score/50;
+  const grades=[
+    [.9,'🏆 Outstanding!','You aced it. A truly brilliant performance!'],
+    [.7,'🎉 Great Work!','Solid score — you clearly know your stuff!'],
+    [.5,'👍 Not Bad!','A decent run. Keep practising and you\'ll nail it!'],
+    [0,'💪 Keep Going!','Every expert was once a beginner. Try again!'],
+  ];
+  const [,t,s]=grades.find(([th])=>pct>=th)||grades[3];
+  document.getElementById('rtitle').textContent=t;
+  document.getElementById('rsub').textContent=s;
+  document.getElementById('snum').textContent=score;
+
+  const correct=log.filter(r=>r.s==='correct').length;
+  const wrong=log.filter(r=>r.s==='wrong').length;
+  const tout=log.filter(r=>r.s==='timeout').length;
+  document.getElementById('st-c').textContent=correct;
+  document.getElementById('st-w').textContent=wrong;
+  document.getElementById('st-t').textContent=tout;
+
+  // Animate ring
+  const c=document.getElementById('sc');
+  c.style.strokeDashoffset=CIRC_S;
+  setTimeout(()=>{c.style.strokeDashoffset=CIRC_S*(1-pct);},120);
+
+  // Breakdown
+  const list=document.getElementById('bdl');
+  list.innerHTML='';
+  log.forEach((r,i)=>{
+    const q=pool[r.qi];
+    const item=document.createElement('div');
+    item.className='bdi';
+    const [icls,ich]=r.s==='correct'?['ic-ok','✓']:r.s==='wrong'?['ic-no','✗']:['ic-to','⏱'];
+    let ans='';
+    if(r.s==='correct') ans=`Your answer: <span class="g">${q.o[r.ui]}</span>`;
+    else if(r.s==='wrong') ans=`Your answer: <span class="b">${q.o[r.ui]}</span> · Correct: <span class="g">${q.o[q.a]}</span>`;
+    else ans=`Timed out · Correct: <span class="g">${q.o[q.a]}</span>`;
+    item.innerHTML=`
+      <div class="bdicn ${icls}">${ich}</div>
+      <div class="bdb">
+        <div class="bdq">${q.q}</div>
+        <div class="bda">${ans}</div>
+      </div>
+      <div class="bdnum">Q${i+1}</div>`;
+    list.appendChild(item);
+  });
+}
+
+function retry(){
+  document.getElementById('results').classList.add('hidden');
+  startQuiz();
+}
+</script>
+</body>
+</html>
